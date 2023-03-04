@@ -1,0 +1,53 @@
+# Home SOC Lab: lab services. The Wazuh SIEM (manager, indexer, dashboard) comes from the
+# official wazuh-docker single-node stack, fetched and wired in by scripts/setup.sh.
+#
+#   ./scripts/setup.sh        # fetch Wazuh, generate certs, install custom rules
+#   ./scripts/up.sh           # start SIEM + lab
+#   ./attacks/run_all.sh      # run the 6 attack scenarios from the attacker container
+#   python3 dashboard/export_alerts.py   # pull alerts into the SOC console
+name: soclab
+
+services:
+  victim:
+    build: victim
+    hostname: web01
+    environment:
+      WAZUH_MANAGER: wazuh.manager
+      WAZUH_AGENT_NAME: web01
+    networks:
+      lab: { ipv4_address: 172.30.0.10 }
+      wazuh: {}
+    volumes:
+      - suricata-logs:/var/log/suricata:ro
+    cap_add: [NET_ADMIN]
+
+  suricata:
+    image: jasonish/suricata:7.0.8
+    # Shares the victim's network namespace, so it sees every packet to and from web01.
+    network_mode: "service:victim"
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    command: ["-i", "eth0", "-S", "/etc/suricata/rules/local.rules", "--set", "outputs.1.eve-log.enabled=yes"]
+    volumes:
+      - ./suricata/local.rules:/etc/suricata/rules/local.rules:ro
+      - ./suricata/suricata-overrides.yaml:/etc/suricata/suricata-overrides.yaml:ro
+      - suricata-logs:/var/log/suricata
+    depends_on: [victim]
+
+  attacker:
+    build: attacker
+    hostname: kali
+    networks:
+      lab: { ipv4_address: 172.30.0.66 }
+    volumes:
+      - ./attacks:/attacks:ro
+    tty: true
+
+volumes:
+  suricata-logs:
+
+networks:
+  lab:
+    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+  wazuh:
+    name: single-node_default   # network created by the official Wazuh compose project
+    external: true
