@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOC Console</title>
+<style>
+:root{--bg:#070b12;--panel:#0e1520;--panel2:#121b29;--line:#1f2b3c;--text:#dbe5f2;--dim:#7d8ba1;--mute:#4b5a70;
+--crit:#ff4d6d;--high:#ff8a3d;--med:#facc15;--low:#38bdf8;--ok:#34d399;--acc:#818cf8;--cyan:#22d3ee}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,sans-serif}
+.mono{font-family:"JetBrains Mono","SF Mono",Menlo,monospace}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:linear-gradient(#0c1320,#090e17)}
+.logo{width:30px;height:30px;border-radius:8px;background:conic-gradient(from 210deg,var(--acc),var(--cyan),var(--ok),var(--acc));display:grid;place-items:center;font:600 14px Inter;color:#04111a}
+h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.01em}.sub{color:var(--dim);font-size:12px}
+.sample{margin-left:auto;padding:5px 10px;border:1px dashed var(--med);color:var(--med);border-radius:6px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.08em}
+.live{margin-left:auto;padding:5px 10px;border:1px solid var(--ok);color:var(--ok);border-radius:6px;font:600 11px ui-monospace,Menlo;letter-spacing:.08em}
+main{padding:20px 24px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{margin:0 0 12px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:space-between}
+.kpis{grid-column:span 12;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi .v{font:600 28px/1.1 "JetBrains Mono",Menlo,monospace;margin-top:6px}.kpi .l{color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.kpi .bar{position:absolute;left:0;top:0;bottom:0;width:3px}
+.span8{grid-column:span 8}.span4{grid-column:span 4}.span12{grid-column:span 12}.span6{grid-column:span 6}
+svg text{fill:var(--dim);font:10px ui-monospace,Menlo,monospace}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--dim);text-transform:none;letter-spacing:0;font-weight:500}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tactics{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tac{border:1px solid var(--line);border-radius:8px;padding:10px 8px;background:var(--panel2);min-height:74px}
+.tac b{display:block;font-size:10.5px;font-weight:600;color:var(--dim);letter-spacing:.04em;margin-bottom:6px}
+.tac .n{font:600 20px Menlo,monospace}.tac.hit{border-color:rgba(255,77,109,.5);background:linear-gradient(180deg,rgba(255,77,109,.14),var(--panel2))}
+.tac.hit .n{color:var(--crit)}.tac:not(.hit) .n{color:var(--mute)}
+.rules>div{display:grid;grid-template-columns:1fr 40px;gap:8px;align-items:center;margin:7px 0}
+.rules .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.rules .t span{color:var(--acc);font-family:Menlo,monospace;margin-right:6px}
+.rules .track{grid-column:1/3;height:4px;background:var(--panel2);border-radius:2px;margin-top:-4px}.rules .fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--cyan))}
+.rules .c{text-align:right;font-family:Menlo,monospace;color:var(--text)}
+.inc{border:1px solid rgba(255,77,109,.45);border-radius:10px;padding:14px;background:linear-gradient(135deg,rgba(255,77,109,.08),transparent 60%)}
+.inc .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pill{padding:2px 8px;border-radius:999px;font:600 10.5px Menlo,monospace;letter-spacing:.04em}
+.p-critical{background:rgba(255,77,109,.16);color:var(--crit)}.p-high{background:rgba(255,138,61,.16);color:var(--high)}
+.p-medium{background:rgba(250,204,21,.14);color:var(--med)}.p-low{background:rgba(56,189,248,.14);color:var(--low)}
+.p-status{background:rgba(129,140,248,.16);color:var(--acc)}
+.inc h3{margin:10px 0 4px;font-size:14px;font-weight:600}.meta{color:var(--dim);font-size:12px}
+.chain{margin:12px 0 0;padding:0;list-style:none;position:relative}
+.chain li{position:relative;padding:0 0 9px 20px;font-size:12px}.chain li:before{content:"";position:absolute;left:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--crit);box-shadow:0 0 0 3px rgba(255,77,109,.18)}
+.chain li:after{content:"";position:absolute;left:8px;top:14px;bottom:-2px;width:1px;background:var(--line)}.chain li:last-child:after{display:none}
+.techs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.techs span{font:11px Menlo,monospace;padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:var(--cyan)}
+.filters{display:flex;gap:6px}.filters button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:4px 10px;font:600 11px Inter,system-ui;cursor:pointer}
+.filters button.on{color:var(--text);border-color:var(--acc)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--dim);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #141d2a;font-size:12px;white-space:nowrap}td.d{white-space:normal}
+tr:hover td{background:#0f1826}.lv{font-family:Menlo,monospace;font-weight:600}
+.agents div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #141d2a}.agents div:last-child{border:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+footer{padding:4px 24px 24px;color:var(--mute);font-size:11px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.span8,.span4,.span6{grid-column:span 12}.tactics{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><div class="logo">S</div><div><h1>SOC Console <span class="sub">· home-soc-lab</span></h1>
+<div class="sub mono" id="gen"></div></div><div id="mode"></div></header>
+<main>
+ <section class="kpis" id="kpis"></section>
+ <section class="card span8"><h2>Alerts over time <span class="legend"><span><i style="background:var(--crit)"></i>critical</span><span><i style="background:var(--high)"></i>high</span><span><i style="background:var(--med)"></i>medium</span><span><i style="background:var(--low)"></i>low</span></span></h2><svg id="tl" width="100%" height="190"></svg></section>
+ <section class="card span4"><h2>Agents</h2><div class="agents" id="agents"></div><h2 style="margin-top:16px">Top rules (level 6+)</h2><div class="rules" id="rules"></div></section>
+ <section class="card span12"><h2>MITRE ATT&amp;CK tactics observed</h2><div class="tactics" id="tactics"></div></section>
+ <section class="card span6"><h2>Open incident</h2><div id="incident"></div></section>
+ <section class="card span6"><h2>Alert queue <span class="filters" id="filters"></span></h2><div style="max-height:420px;overflow:auto"><table><thead><tr><th>Time</th><th>Lvl</th><th>Rule</th><th>Description</th><th>ATT&amp;CK</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script>
+const D = window.SOC_DATA, SEV = {critical:"--crit",high:"--high",medium:"--med",low:"--low"};
+const $ = id => document.getElementById(id), css = v => getComputedStyle(document.documentElement).getPropertyValue(v);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hhmm = ts => new Date(ts).toISOString().slice(11,19);
+$("mode").innerHTML = D.sample ? '<span class="sample">SAMPLE DATA · generated by export_alerts.py --sample</span>' : '<span class="live">LIVE · Wazuh indexer</span>';
+$("gen").textContent = "data generated " + D.generated.replace("T"," ").replace("+00:00"," UTC");
+$("foot").textContent = D.sample ? "Sample data models the attack chain in attacks/01-06. Run export_alerts.py against the Wazuh indexer to load real alerts." : "";
+const A = D.alerts, cnt = s => A.filter(a => a.severity === s).length;
+const kpi = [["Alerts (24h)", A.length, "--acc"], ["Critical", cnt("critical"), "--crit"], ["High", cnt("high"), "--high"],
+  ["Agents active", D.agents.filter(a=>a.status==="active").length + "/" + D.agents.length, "--ok"], ["Open incidents", D.incidents.length, "--crit"]];
+$("kpis").innerHTML = kpi.map(([l,v,c]) => `<div class="kpi"><div class="bar" style="background:var(${c})"></div><div class="l">${l}</div><div class="v" style="color:var(${c === "--acc" ? "--text" : c})">${v}</div></div>`).join("");
+// timeline: stacked bars per 10 minute bucket
+(function(){
+  const svg = $("tl"), W = svg.clientWidth || 800, H = 190, pad = {l:30,r:8,t:8,b:22};
+  const t0 = Date.parse(A[0].ts), t1 = Date.parse(A[A.length-1].ts), step = 2*60e3, n = Math.ceil((t1-t0)/step)+1;
+  const b = Array.from({length:n}, () => ({critical:0,high:0,medium:0,low:0}));
+  A.forEach(a => b[Math.floor((Date.parse(a.ts)-t0)/step)][a.severity]++);
+  const max = Math.max(...b.map(x => x.critical+x.high+x.medium+x.low)), bw = (W-pad.l-pad.r)/n, y = v => (H-pad.t-pad.b)*v/max;
+  let out = "";
+  for (let g=0; g<=4; g++){ const v = Math.round(max*g/4), yy = H-pad.b-y(v); out += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}" stroke="${css("--line")}"/><text x="${pad.l-6}" y="${yy+3}" text-anchor="end">${v}</text>`; }
+  b.forEach((x,i) => { let yy = H-pad.b; for (const s of ["low","medium","high","critical"]) { if (!x[s]) continue; const h = y(x[s]); yy -= h;
+    out += `<rect x="${pad.l+i*bw+1}" y="${yy}" width="${Math.max(bw-2,1)}" height="${h}" rx="1.5" fill="${css(SEV[s])}"/>`; }
+    if (i % Math.ceil(n/8) === 0) out += `<text x="${pad.l+i*bw}" y="${H-6}">${hhmm(t0+i*step).slice(0,5)}</text>`; });
+  svg.innerHTML = out;
+})();
+$("agents").innerHTML = D.agents.map(a => `<div><span class="dot"></span><b style="font-weight:600">${esc(a.name)}</b><span class="mono sub">${esc(a.ip)}</span><span class="sub" style="margin-left:auto">${esc(a.os)}</span></div>`).join("");
+const topRules = D.by_rule, mx = Math.max(...topRules.map(r => r[1]));
+$("rules").innerHTML = topRules.map(([r,c]) => { const [id,...d] = r.split(" "); return `<div><div class="t"><span>${esc(id)}</span>${esc(d.join(" "))}</div><div class="c">${c}</div><div class="track"><div class="fill" style="width:${100*c/mx}%"></div></div></div>`; }).join("");
+const TACTICS = ["Reconnaissance","Initial Access","Execution","Persistence","Privilege Escalation","Defense Evasion","Credential Access","Discovery","Lateral Movement","Collection","Command and Control","Exfiltration","Impact","Resource Development"];
+$("tactics").innerHTML = TACTICS.map(t => { const n = D.by_tactic[t] || 0; return `<div class="tac ${n?"hit":""}"><b>${t}</b><div class="n">${n}</div></div>`; }).join("");
+$("incident").innerHTML = D.incidents.map(i => `<div class="inc"><div class="top"><span class="mono" style="color:var(--dim)">${i.id}</span><span class="pill p-${i.severity}">${i.severity.toUpperCase()}</span><span class="pill p-status">${esc(i.status)}</span></div>
+ <h3>${esc(i.title)}</h3><div class="meta mono">host ${esc(i.host)} · attacker ${esc(i.attacker)} · ${hhmm(i.first)} to ${hhmm(i.last)} UTC · ${i.alerts} alerts</div>
+ <div class="techs">${i.techniques.map(t => `<span>${t}</span>`).join("")}</div>
+ <ul class="chain">${i.chain.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>`).join("") || '<div class="sub">No open incidents.</div>';
+let filt = "all";
+function rows(){ const list = A.filter(a => filt === "all" || a.severity === filt).slice().reverse();
+  $("rows").innerHTML = list.map(a => `<tr><td class="mono sub">${hhmm(a.ts)}</td><td class="lv" style="color:var(${SEV[a.severity]})">${a.level}</td><td class="mono" style="color:var(--acc)">${a.rule}</td><td class="d">${esc(a.desc)}</td><td class="mono" style="color:var(--cyan)">${a.mitre}</td></tr>`).join("");
+  $("filters").innerHTML = ["all","critical","high","medium","low"].map(f => `<button class="${f===filt?"on":""}" data-f="${f}">${f}</button>`).join(""); }
+$("filters").onclick = e => { if (e.target.dataset.f) { filt = e.target.dataset.f; rows(); } };
+filt = "all"; rows();
+</script></body></html>
