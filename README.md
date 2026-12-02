@@ -1,4 +1,4 @@
-# Home SOC Lab
+# NightWatch SOC: SIEM and IDS Security Monitoring
 
 ![Wazuh](https://img.shields.io/badge/SIEM-Wazuh%204.9-3b82f6) ![Suricata](https://img.shields.io/badge/IDS-Suricata%207-f97316) ![Kali](https://img.shields.io/badge/attacker-Kali-557c94) ![ATT&CK](https://img.shields.io/badge/MITRE-ATT%26CK-ef4444) ![License](https://img.shields.io/badge/license-MIT-22c55e)
 
